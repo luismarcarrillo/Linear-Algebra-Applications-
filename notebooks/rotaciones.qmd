@@ -1,189 +1,944 @@
 ---
-title: "Matrices de rotación en el plano"
-subtitle: "AL.01 · Transformaciones lineales y geometría"
-author: "Nikolay Vavilov"
+title: "El álgebra lineal que mueve un brazo robótico"
+subtitle: "De los vectores del plano a la cinemática de un brazo de n eslabones"
+author: "Luismar Alvarez Carrillo"
 date: today
 lang: es
+guia: true
 format:
   html:
-    theme: darkly
+    theme: cosmo
     css: estilo-quarto.css
     embed-resources: true
     toc: true
+    toc-location: left
     toc-title: "Contenido"
-    toc-depth: 2
+    toc-depth: 3
     number-sections: true
     code-fold: true
-    code-summary: "ver código"
-    highlight-style: a11y-dark
+    code-summary: "Ver código"
     smooth-scroll: true
     html-math-method: mathjax
-    crossref:
-      thm-title: "Teorema"
-      def-title: "Definición"
-      fig-title: "Figura"
-      eq-prefix: "Ec."
+    fig-format: svg
 jupyter: python3
 ---
 
-[← Volver al catálogo](../index.html){.volver}
-
-::: {.callout-note}
-## Objetivo
-Deducir la matriz de rotación en $\mathbb{R}^2$, demostrar que preserva norma y ángulos, y comprobarlo numéricamente.
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Cómo usar esta versión.** Cada sección termina con un recuadro punteado como este, que dice qué agregar, qué demostrar a mano y dónde leerlo. Cuando termines, cambia `guia: true` por `guia: false` en el encabezado del archivo y todos esos recuadros desaparecen al volver a renderizar.
+:::
 :::
 
-# Planteamiento
+# El problema: ¿qué significa mover un brazo?
 
-Una **rotación** de ángulo $\theta$ alrededor del origen es una transformación lineal $R_\theta:\mathbb{R}^2\to\mathbb{R}^2$. Al ser lineal, queda determinada por lo que hace con la base canónica $\{e_1, e_2\}$.
-
-::: {#def-rotacion}
-## Rotación
-La rotación $R_\theta$ envía $e_1=(1,0)$ a $(\cos\theta,\sin\theta)$ y $e_2=(0,1)$ a $(-\sin\theta,\cos\theta)$.
+::: {.pregunta}
+¿Qué es, matemáticamente, mover un brazo robótico?
 :::
 
-# Deducción de la matriz
+Un brazo plano está formado por $n$ eslabones rígidos de longitudes $l_1,\dots,l_n$, unidos por articulaciones que giran. Lo único que se controla son los ángulos de las articulaciones; todo lo demás (dónde queda la mano, por dónde pasa, cómo regresar) lo tiene que decidir el álgebra.
 
-Las columnas de la matriz de una transformación lineal son las imágenes de la base. Por tanto
-
-$$
-R_\theta =
-\begin{pmatrix}
-\cos\theta & -\sin\theta \\
-\sin\theta & \cos\theta
-\end{pmatrix}.
-$$ {#eq-rotacion}
-
-Para un vector $v=(x,y)^\top$ se tiene
-
-$$
-R_\theta v =
-\begin{pmatrix} x\cos\theta - y\sin\theta \\ x\sin\theta + y\cos\theta \end{pmatrix}.
-$$ {#eq-accion}
-
-# Propiedades
-
-::: {#thm-ortogonal}
-## $R_\theta$ es ortogonal
-Para todo $\theta$, $R_\theta^\top R_\theta = I$ y $\det R_\theta = 1$.
+::: {#def-configuracion}
+## Configuración y pose
+La **configuración** del brazo es el vector $q=(\theta_1,\dots,\theta_n)\in\mathbb{R}^n$, donde $\theta_i$ es el ángulo de la articulación $i$ respecto al eslabón anterior ($\theta_1$ se mide respecto al eje $x$ de la base). La **pose de la mano** es su posición $p\in\mathbb{R}^2$ junto con su orientación.
 :::
 
-::: {.proof}
-Al multiplicar,
-$$
-R_\theta^\top R_\theta =
-\begin{pmatrix}
-\cos^2\theta+\sin^2\theta & 0\\
-0 & \sin^2\theta+\cos^2\theta
-\end{pmatrix} = I,
-$$
-y $\det R_\theta = \cos^2\theta + \sin^2\theta = 1$.
-:::
+La relación entre ambos espacios es una función $f:\mathbb{R}^n\to\mathbb{R}^2$, $f(q)=p$, y todo el proyecto consiste en responder tres preguntas sobre ella:
 
-::: {#thm-norma}
-## Preservación de norma y ángulos
-Para todo $u,v\in\mathbb{R}^2$: $\langle R_\theta u, R_\theta v\rangle = \langle u, v\rangle$. En particular $\|R_\theta v\|=\|v\|$ y el ángulo entre $u$ y $v$ no cambia.
-:::
+1. **Directa:** dados los ángulos, ¿dónde queda la mano? ($q\mapsto p$)
+2. **Deshacer:** si el brazo ya se movió, ¿cómo vuelve exactamente al inicio?
+3. **Inversa:** dado un punto deseado, ¿qué ángulos hacen falta? ($p\mapsto q$)
 
-::: {.proof}
-Por el @thm-ortogonal,
-$\langle R_\theta u, R_\theta v\rangle = u^\top R_\theta^\top R_\theta v = u^\top v$.
-Tomando $u=v$ se obtiene la igualdad de normas, y como el coseno del ángulo es $\langle u,v\rangle/(\|u\|\|v\|)$, el ángulo se conserva.
-:::
+La tabla resume qué herramienta del curso resuelve cada paso y dónde aparece.
 
-::: {.callout-tip}
-## Composición
-Rotar $\alpha$ y luego $\beta$ equivale a rotar $\alpha+\beta$, es decir, $R_\beta R_\alpha = R_{\alpha+\beta}$. Esto equivale a las fórmulas del seno y coseno de una suma.
-:::
-
-# Verificación numérica
+| Sección | Herramienta algebraica | Qué le permite al brazo | Capítulo del curso |
+|---|---|---|---|
+| 2 | Vectores, norma, producto punto | Describir posiciones y saber hasta dónde llega | 1–2 |
+| 3 | Transformaciones lineales y matrices | Girar un eslabón sin deformarlo | 5, 7 |
+| 4 | Base y cambio de base | Pasar de las coordenadas de un eslabón a las del mundo | 4, 7 |
+| 5 | Coordenadas homogéneas (extensión) | Combinar giro y desplazamiento en una sola matriz | 7 |
+| 6 | Producto de matrices | Calcular la pose de un brazo de $n$ eslabones | 7 |
+| 7 | Matriz inversa | Deshacer un movimiento | 7, 9 |
+| 8 | Sistemas lineales, determinante, rango, núcleo | Invertir el movimiento, singularidades, redundancia | 3, 5, 7, 8 |
 
 ```{python}
 #| label: setup
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.patches import Arc
+from IPython.display import display, Math
+import sympy as sp
 
-PAPER, RAISED, INK = "#000000", "#0D1116", "#F2F5F7"
-AZUL, MENTA, RULE = "#5cc9ff", "#5dfcef", "#2A3540"
-
+# Paleta: tinta y regla para el dibujo, cobalto para la estructura matemática,
+# naranja para el brazo (el color de un brazo industrial).
+TINTA, GRIS, REGLA = "#14202B", "#6B7785", "#D9DEE3"
+COBALTO, NARANJA = "#1F4FD8", "#E8590C"
 plt.rcParams.update({
-    "figure.facecolor": PAPER, "axes.facecolor": RAISED,
-    "axes.edgecolor": RULE, "axes.labelcolor": INK,
-    "xtick.color": INK, "ytick.color": INK,
-    "text.color": INK, "grid.color": RULE,
-    "font.family": "monospace",
+    "figure.facecolor": "white", "axes.facecolor": "white", "axes.edgecolor": REGLA,
+    "axes.labelcolor": TINTA, "xtick.color": GRIS, "ytick.color": GRIS, "text.color": TINTA,
+    "axes.grid": True, "grid.color": "#EDF0F3", "axes.spines.top": False,
+    "axes.spines.right": False, "font.size": 10, "mathtext.fontset": "cm",
 })
 
-def R(theta):
-    c, s = np.cos(theta), np.sin(theta)
-    return np.array([[c, -s], [s, c]])
+def u(a):
+    """Vector unitario de ángulo a."""
+    return np.array([np.cos(a), np.sin(a)])
+
+def articulaciones(q, L):
+    """Base, articulaciones y mano, sumando los vectores l_i * u(phi_i) (se justifica en las secciones 3 y 6)."""
+    phi = np.cumsum(q)
+    pasos = np.array([l * u(f) for l, f in zip(L, phi)])
+    return np.vstack([[0.0, 0.0], np.cumsum(pasos, axis=0)])
+
+def dibujar(ax, q, L, color=NARANJA, alpha=1.0, lw=5):
+    P = articulaciones(q, L)
+    ax.plot(P[:, 0], P[:, 1], color=color, lw=lw, solid_capstyle="round", alpha=alpha, zorder=3)
+    ax.plot(P[:-1, 0], P[:-1, 1], "o", color=TINTA, ms=6, alpha=alpha, zorder=4)
+    ax.plot(*P[-1], "o", mfc="white", mec=TINTA, ms=8, mew=2, alpha=alpha, zorder=4)
+    ax.set_aspect("equal")
+    return P
 ```
 
-Comprobamos con vectores aleatorios que la norma y el producto interno se conservan:
-
 ```{python}
-#| label: verificacion
-rng = np.random.default_rng(0)
-theta = np.pi / 3
-U = rng.normal(size=(2, 1000))
-V = rng.normal(size=(2, 1000))
-
-err_norma = np.max(np.abs(np.linalg.norm(R(theta) @ U, axis=0)
-                          - np.linalg.norm(U, axis=0)))
-err_prod = np.max(np.abs(np.sum((R(theta) @ U) * (R(theta) @ V), axis=0)
-                         - np.sum(U * V, axis=0)))
-err_comp = np.max(np.abs(R(0.7) @ R(0.4) - R(1.1)))
-
-print(f"max |‖Ru‖ - ‖u‖|        = {err_norma:.2e}")
-print(f"max |<Ru,Rv> - <u,v>|   = {err_prod:.2e}")
-print(f"max |R(0.7)R(0.4)-R(1.1)| = {err_comp:.2e}")
-print(f"det R(θ)                = {np.linalg.det(R(theta)):.6f}")
-```
-
-Los errores quedan en el orden del error de máquina, como predice el @thm-norma.
-
-# Visualización
-
-```{python}
-#| label: fig-rotacion
-#| fig-cap: "Cuadrado unitario (azul) y su imagen bajo una rotación de 45° (menta)."
+#| label: fig-brazo
+#| fig-cap: "Un brazo de dos eslabones: longitudes $l_i$, ángulos de articulación $\\theta_i$ y posición de la mano $p$."
 #| fig-align: center
-cuadrado = np.array([[0, 1, 1, 0, 0],
-                     [0, 0, 1, 1, 0]], dtype=float)
-rotado = R(np.pi / 4) @ cuadrado
-
-fig, ax = plt.subplots(figsize=(5, 5))
-ax.fill(*cuadrado, color=AZUL, alpha=0.25)
-ax.plot(*cuadrado, color=AZUL, lw=2, label="original")
-ax.fill(*rotado, color=MENTA, alpha=0.25)
-ax.plot(*rotado, color=MENTA, lw=2, label=r"$R_{45^\circ}$")
-ax.axhline(0, color=RULE, lw=1); ax.axvline(0, color=RULE, lw=1)
-ax.set_aspect("equal"); ax.grid(True, lw=0.5)
-ax.legend(facecolor=RAISED, edgecolor=RULE)
+#| fig-width: 6
+#| fig-height: 4
+L2 = [2.0, 1.5]
+q = np.radians([50, 60])
+fig, ax = plt.subplots()
+P = dibujar(ax, q, L2)
+ax.plot([0, 3.6], [0, 0], color=GRIS, lw=1, ls="--")
+d = P[1] + 1.3 * u(q[0]); ax.plot([P[1][0], d[0]], [P[1][1], d[1]], color=GRIS, lw=1, ls="--")
+ax.add_patch(Arc((0, 0), 1.1, 1.1, theta1=0, theta2=50, color=COBALTO, lw=1.6))
+ax.add_patch(Arc(P[1], 1.0, 1.0, theta1=50, theta2=110, color=COBALTO, lw=1.6))
+ax.text(0.68, 0.2, r"$\theta_1$", color=COBALTO); ax.text(*(P[1] + 0.78 * u(np.radians(80))), r"$\theta_2$", color=COBALTO, ha="center")
+ax.text(*(P[1] / 2 + [0.1, -0.28]), r"$l_1$"); ax.text(*((P[1] + P[2]) / 2 + [0.12, 0.05]), r"$l_2$")
+ax.text(P[2][0] + 0.12, P[2][1] + 0.1, r"$p=f(q)$")
+ax.set_xlim(-0.4, 3.6); ax.set_ylim(-0.4, 3.1)
 plt.show()
 ```
 
-La @fig-rotacion muestra que el cuadrado conserva su forma y tamaño: solo gira.
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
 
-# Valores propios
+- Haz un dibujo a mano de **tu** brazo físico: cuántas articulaciones tiene, longitud de cada eslabón (mídelas) y qué sentido de giro es positivo.
+- Escribe una frase que diferencie el espacio de configuración $\mathbb{R}^n$ del espacio donde vive la mano $\mathbb{R}^2$.
+- Lectura: Poole, viñeta "Robótica" (p. 226–229), es el planteamiento original de este problema.
+:::
+:::
 
-Sobre $\mathbb{R}$ una rotación (salvo $\theta=0,\pi$) no tiene vectores propios reales, pero sobre $\mathbb{C}$ sus valores propios son $e^{\pm i\theta}$:
+# Vectores: describir el brazo y su alcance
+
+::: {.pregunta}
+¿Cómo describo dónde está cada articulación y hasta dónde puede llegar la mano?
+:::
+
+::: {#def-norma}
+## Norma y producto punto
+Para $v=(v_1,v_2)$ y $w=(w_1,w_2)$ en $\mathbb{R}^2$: $v\cdot w=v_1w_1+v_2w_2$ y $\lVert v\rVert=\sqrt{v\cdot v}$. Vale $v\cdot w=\lVert v\rVert\lVert w\rVert\cos\alpha$, con $\alpha$ el ángulo entre ambos, y por tanto $\lvert v\cdot w\rvert\le\lVert v\rVert\lVert w\rVert$ (Cauchy–Schwarz).
+:::
+
+::: {#thm-triangular}
+## Desigualdad triangular
+$\;\bigl\lvert\,\lVert v\rVert-\lVert w\rVert\,\bigr\rvert\;\le\;\lVert v+w\rVert\;\le\;\lVert v\rVert+\lVert w\rVert.$
+:::
+
+::: {.proof}
+Se expande $\lVert v+w\rVert^2=\lVert v\rVert^2+\lVert w\rVert^2+2\,v\cdot w$. Por Cauchy–Schwarz, $v\cdot w\le\lVert v\rVert\lVert w\rVert$, así que $\lVert v+w\rVert^2\le(\lVert v\rVert+\lVert w\rVert)^2$. Para la cota inferior se aplica lo anterior a $v=(v+w)+(-w)$, que da $\lVert v\rVert\le\lVert v+w\rVert+\lVert w\rVert$, y se intercambian los papeles de $v$ y $w$.
+:::
+
+Sea $u(\alpha)=(\cos\alpha,\sin\alpha)$, un vector unitario. El primer eslabón es el vector $l_1u(\theta_1)$. El segundo apunta en el ángulo $\theta_1+\theta_2$ (se justifica en la sección 3), así que la mano está en
+
+$$
+p=l_1\,u(\theta_1)+l_2\,u(\theta_1+\theta_2).
+$$ {#eq-mano2}
+
+::: {#cor-alcance}
+## Alcance de un brazo de dos eslabones
+Para cualquier configuración, $\;\lvert l_1-l_2\rvert\le\lVert p\rVert\le l_1+l_2$.
+:::
+
+::: {.proof}
+Se aplica el @thm-triangular a $v=l_1u(\theta_1)$ y $w=l_2u(\theta_1+\theta_2)$, cuyas normas son $l_1$ y $l_2$.
+:::
+
+**Qué permite:** saber qué puntos son alcanzables antes de resolver nada. Es un criterio puramente vectorial.
 
 ```{python}
-#| label: autovalores
-vals = np.linalg.eigvals(R(np.pi / 3))
-print("valores propios:", np.round(vals, 6))
-print("e^{±iπ/3}      :", np.round([np.exp(1j*np.pi/3), np.exp(-1j*np.pi/3)], 6))
+#| label: fig-alcance
+#| fig-cap: "Posiciones de la mano para 3000 configuraciones al azar. Todas caen en la corona entre $\\lvert l_1-l_2\\rvert$ y $l_1+l_2$."
+#| fig-align: center
+#| fig-width: 5
+#| fig-height: 5
+rng = np.random.default_rng(1)
+Q = rng.uniform(-np.pi, np.pi, size=(3000, 2))
+manos = np.array([articulaciones(qq, L2)[-1] for qq in Q])
+normas = np.linalg.norm(manos, axis=1)
+print(f"mín ‖p‖ = {normas.min():.3f}  (cota inferior {abs(L2[0]-L2[1]):.3f})")
+print(f"máx ‖p‖ = {normas.max():.3f}  (cota superior {sum(L2):.3f})")
+fig, ax = plt.subplots()
+ax.scatter(*manos.T, s=3, color=COBALTO, alpha=.45)
+t = np.linspace(0, 2*np.pi, 300)
+for r in (abs(L2[0]-L2[1]), sum(L2)):
+    ax.plot(r*np.cos(t), r*np.sin(t), color=TINTA, lw=1, ls="--")
+ax.set_aspect("equal"); plt.show()
 ```
 
-# Resumen
+La @eq-mano2 funciona, pero está hecha a medida para dos eslabones: con $n$ eslabones habría que llevar la cuenta de sumas de ángulos a mano. Hace falta una estructura que se **componga** sola. Eso es lo que dan las matrices.
 
-| Propiedad | Expresión |
-|---|---|
-| Matriz | $R_\theta=\begin{pmatrix}\cos\theta&-\sin\theta\\ \sin\theta&\cos\theta\end{pmatrix}$ |
-| Ortogonalidad | $R_\theta^\top R_\theta = I$ |
-| Determinante | $\det R_\theta = 1$ |
-| Composición | $R_\beta R_\alpha = R_{\alpha+\beta}$ |
-| Valores propios | $e^{\pm i\theta}$ |
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
 
-: Propiedades de la rotación en el plano {#tbl-resumen}
+- Demuestra Cauchy–Schwarz con tus palabras (Strang, ZoomNotes 1.2, p. 6; Poole 1.2, p. 18).
+- Calcula el alcance de tu brazo real. ¿Qué pasa con la corona si $l_1=l_2$? (el radio interior es $0$ y la corona se vuelve un disco).
+- Pregunta de sustentación: ¿por qué la cota inferior existe? Respuesta: cuando el brazo se pliega, los eslabones se oponen.
+:::
+:::
+
+# Rotaciones: lo que hace girar un eslabón
+
+::: {.pregunta}
+¿Qué operación hace girar un eslabón sin deformarlo?
+:::
+
+::: {#def-lineal}
+## Transformación lineal
+$T:\mathbb{R}^2\to\mathbb{R}^2$ es **lineal** si $T(av+bw)=aT(v)+bT(w)$ para todo $v,w$ y todo $a,b\in\mathbb{R}$.
+:::
+
+::: {#thm-matriz}
+## Una transformación lineal es una matriz
+Si $T$ es lineal, entonces $T(x)=[\,T(e_1)\;\;T(e_2)\,]\,x$ para todo $x$, donde $e_1,e_2$ es la base canónica.
+:::
+
+::: {.proof}
+Si $x=x_1e_1+x_2e_2$, la linealidad da $T(x)=x_1T(e_1)+x_2T(e_2)$, que es el producto de la matriz de columnas $T(e_1),T(e_2)$ por $x$.
+:::
+
+::: {#def-rotacion}
+## Rotación
+La **rotación** de ángulo $\theta$ es la transformación lineal $R_\theta$ que lleva $e_1\mapsto(\cos\theta,\sin\theta)$ y $e_2\mapsto(-\sin\theta,\cos\theta)$. Por el @thm-matriz,
+$$
+R_\theta=\begin{pmatrix}\cos\theta&-\sin\theta\\ \sin\theta&\cos\theta\end{pmatrix}.
+$$
+:::
+
+::: {#prp-gira}
+## $R_\theta$ suma ángulos
+$R_\theta\,u(\alpha)=u(\alpha+\theta)$ para todo $\alpha$.
+:::
+
+::: {.proof}
+$R_\theta u(\alpha)=(\cos\theta\cos\alpha-\sin\theta\sin\alpha,\;\sin\theta\cos\alpha+\cos\theta\sin\alpha)=u(\alpha+\theta)$ por las fórmulas del seno y el coseno de una suma.
+:::
+
+::: {#thm-rot}
+## Propiedades de la rotación
+Para todo $\alpha,\beta,\theta$:
+
+a. $R_\theta^{\top}R_\theta=I$ y $\det R_\theta=1$.
+b. $R_\theta v\cdot R_\theta w=v\cdot w$: se conservan normas y ángulos.
+c. $R_\alpha R_\beta=R_{\alpha+\beta}$.
+d. $R_\theta^{-1}=R_\theta^{\top}=R_{-\theta}$.
+:::
+
+::: {.proof}
+(a) Se multiplica y sale $\cos^2\theta+\sin^2\theta=1$ en la diagonal y $0$ fuera; el determinante es $\cos^2\theta+\sin^2\theta=1$. (b) $R_\theta v\cdot R_\theta w=v^{\top}R_\theta^{\top}R_\theta w=v^{\top}w$ por (a). (c) Dos transformaciones lineales coinciden si coinciden en la base: $R_\alpha R_\beta e_1=R_\alpha u(\beta)=u(\alpha+\beta)=R_{\alpha+\beta}e_1$ por la @prp-gira, y lo mismo con $e_2=u(\pi/2)$. (d) De (a) sale $R^{-1}=R^{\top}$, y de (c) sale $R_\theta R_{-\theta}=R_0=I$.
+:::
+
+**Qué permite.** La parte (c) dice que *el ángulo de cada eslabón es la suma de los ángulos de las articulaciones anteriores*: $R_{\theta_1}R_{\theta_2}=R_{\theta_1+\theta_2}$. Eso justifica el segundo eslabón en la @eq-mano2. La parte (d) regala la inversa de una rotación sin calcular nada, y se usará en la sección 7.
+
+```{python}
+#| label: rotaciones
+def R(t):
+    c, s = np.cos(t), np.sin(t)
+    return np.array([[c, -s], [s, c]])
+
+a, b, th = 0.7, 0.4, np.pi / 3
+rng = np.random.default_rng(0)
+V, W = rng.normal(size=(2, 500)), rng.normal(size=(2, 500))
+comprobaciones = {
+    "‖RᵀR − I‖":              np.linalg.norm(R(th).T @ R(th) - np.eye(2)),
+    "det R − 1":              np.linalg.det(R(th)) - 1,
+    "máx |Rv·Rw − v·w|":      np.max(np.abs(np.sum((R(th) @ V) * (R(th) @ W), 0) - np.sum(V * W, 0))),
+    "‖R(a)R(b) − R(a+b)‖":    np.linalg.norm(R(a) @ R(b) - R(a + b)),
+    "‖R(θ)⁻¹ − R(−θ)‖":      np.linalg.norm(np.linalg.inv(R(th)) - R(-th)),
+    "‖R(a)u(b) − u(a+b)‖":    np.linalg.norm(R(a) @ u(b) - u(a + b)),
+}
+for nombre, valor in comprobaciones.items():
+    print(f"{nombre:24s} = {valor:.1e}")
+e1 = np.array([1.0, 0.0])
+print("orientación del eslabón 2:", np.allclose(R(a) @ R(b) @ e1, u(a + b)))
+```
+
+::: {.remark}
+**Observación (valores propios, capítulo 10).** El polinomio característico de $R_\theta$ es $\lambda^2-2\cos\theta\,\lambda+1$, con raíces $e^{\pm i\theta}$. Solo son reales si $\sin\theta=0$. Es decir, un eslabón que gira no deja ninguna dirección fija, salvo en los giros de $0$ y de $\pi$.
+:::
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Agrega la figura clásica: el cuadrado unitario y su imagen girada, para ver que conserva forma y tamaño. Ya la tienes en tu notebook anterior de rotaciones.
+- Verifica a mano $R_{30^\circ}R_{60^\circ}=R_{90^\circ}$.
+- Para la teoría formal de transformaciones lineales y su matriz: Hefferon, cap. 3; Strang, ZoomNotes 8.1 y 8.3 (p. 54–56); Poole 3.6 (p. 211) y 6.6 (p. 497).
+- Para matrices ortogonales: Strang, ZoomNotes 4.4 (p. 33) y 7.7 (p. 52); Poole 5.1 (p. 368).
+:::
+:::
+
+# Cambio de base: un sistema de referencia por eslabón
+
+::: {.pregunta}
+Cada eslabón "ve" el mundo girado: ¿cómo paso de sus coordenadas a las de la base?
+:::
+
+::: {#def-coordenadas}
+## Coordenadas y matriz de cambio de base
+Sea $B=\{b_1,b_2\}$ una base de $\mathbb{R}^2$. Las **coordenadas** de $x$ respecto a $B$ son el único $[x]_B=(c_1,c_2)$ con $x=c_1b_1+c_2b_2$. La matriz $P_B=[\,b_1\;\;b_2\,]$ cumple $x=P_B\,[x]_B$.
+:::
+
+::: {#thm-ortonormal}
+## Base ortonormal
+Si $B$ es ortonormal ($b_i\cdot b_j=\delta_{ij}$), entonces $P_B$ es ortogonal y $[x]_B=P_B^{\top}x$.
+:::
+
+::: {.proof}
+$P_B^{\top}P_B$ es la matriz de productos $b_i\cdot b_j$, es decir, $I$. Luego $P_B^{-1}=P_B^{\top}$ y $[x]_B=P_B^{-1}x$.
+:::
+
+::: {#cor-marco}
+## Marco de cada eslabón
+Sea $\varphi_i=\theta_1+\cdots+\theta_i$. La base $B_i=\{R_{\varphi_i}e_1,\,R_{\varphi_i}e_2\}$ (el sistema de ejes pegado al eslabón $i$) es ortonormal, con $P_{B_i}=R_{\varphi_i}=R_{\theta_1}\cdots R_{\theta_i}$.
+:::
+
+La igualdad $R_{\varphi_i}=R_{\theta_1}\cdots R_{\theta_i}$ viene del @thm-rot(c). **Qué permite:** convertir las coordenadas de un punto "pegado" al eslabón $i$ en coordenadas del mundo con $R_{\varphi_i}$, y regresar con su transpuesta. Todavía falta la posición del eslabón (la traslación), que llega en la siguiente sección.
+
+```{python}
+#| label: fig-marcos
+#| fig-cap: "Brazo de tres eslabones con el marco $B_i$ de cada uno. Los ejes cobalto son $R_{\\varphi_i}e_1$ y los grises, $R_{\\varphi_i}e_2$."
+#| fig-align: center
+#| fig-width: 6
+#| fig-height: 4.2
+L3 = [2.0, 1.5, 1.0]
+q3 = np.radians([40, 55, -30])
+fig, ax = plt.subplots()
+P = dibujar(ax, q3, L3, alpha=.9)
+phi = np.cumsum(q3)
+for i in range(3):
+    for col, eje in ((COBALTO, np.array([1., 0.])), (GRIS, np.array([0., 1.]))):
+        d = 0.6 * (R(phi[i]) @ eje)
+        ax.annotate("", xy=P[i] + d, xytext=P[i], arrowprops=dict(arrowstyle="-|>", color=col, lw=1.6))
+    ax.text(*(P[i] + [-0.35, -0.38]), rf"$B_{i+1}$", color=COBALTO)
+ax.set_xlim(-0.8, 4.4); ax.set_ylim(-0.8, 3.6); plt.show()
+
+x = np.array([1.3, 2.1])
+B3 = R(phi[2])
+coord = B3.T @ x
+print("coordenadas de x en B3:", np.round(coord, 4), "| vuelta al mundo:", np.round(B3 @ coord, 4))
+```
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Dibuja un ejemplo a mano: un vector con coordenadas $(1,0)$ en $B_2$ y calcula cuál es en la base del mundo.
+- Relaciona con la fórmula de Strang para la matriz de una transformación en otras bases, $M=Y^{-1}AV$ (ZoomNotes 8.3, p. 56) y con Poole 6.3 (p. 463).
+- Pregunta de sustentación: ¿por qué conviene que la base sea ortonormal? Porque la inversa de la matriz de cambio es su transpuesta.
+:::
+:::
+
+# Traslaciones: por qué hace falta una dimensión más
+
+::: {.pregunta}
+Las articulaciones no están en el origen: ¿cómo combino giros con desplazamientos?
+:::
+
+::: {#prp-notrasl}
+## La traslación no es lineal
+Toda transformación lineal cumple $T(0)=0$. Por tanto, la traslación $\tau_v(x)=x+v$ con $v\neq 0$ no es lineal y ninguna matriz $2\times2$ la representa.
+:::
+
+::: {.proof}
+$T(0)=T(0\cdot 0)=0\cdot T(0)=0$, mientras que $\tau_v(0)=v\neq0$.
+:::
+
+La salida es subir una dimensión: se identifica $(x,y)$ con $(x,y,1)\in\mathbb{R}^3$.
+
+::: {#def-homogenea}
+## Matriz homogénea
+Para $Q$ una matriz $2\times 2$ y $v\in\mathbb{R}^2$ se define
+$$
+H(Q,v)=\begin{pmatrix}Q&v\\0&1\end{pmatrix}.
+$$
+Se cumple $H(Q,v)\binom{x}{1}=\binom{Qx+v}{1}$: aplica $x\mapsto Qx+v$, un giro (o deformación) seguido de un desplazamiento.
+:::
+
+::: {#thm-homogenea}
+## Composición e inversa de matrices homogéneas
+a. $H(Q_1,v_1)\,H(Q_2,v_2)=H(Q_1Q_2,\;Q_1v_2+v_1)$.
+b. Si $Q$ es invertible, $H(Q,v)^{-1}=H(Q^{-1},\,-Q^{-1}v)$.
+:::
+
+::: {.proof}
+(a) Es multiplicación por bloques: $\begin{pmatrix}Q_1&v_1\\0&1\end{pmatrix}\begin{pmatrix}Q_2&v_2\\0&1\end{pmatrix}=\begin{pmatrix}Q_1Q_2&Q_1v_2+v_1\\0&1\end{pmatrix}$. (b) Por (a), $H(Q,v)\,H(Q^{-1},-Q^{-1}v)=H(I,\,-v+v)=H(I,0)=I$.
+:::
+
+::: {#def-movimientos}
+## Los dos movimientos del brazo
+$\mathrm{Rot}(\theta)=H(R_\theta,0)$ es un giro en torno al origen y $\mathrm{Tr}(l)=H\bigl(I,(l,0)\bigr)$ es un avance de longitud $l$ sobre el eje $x$.
+:::
+
+**Qué permite.** Giro y desplazamiento son ahora matrices del mismo tipo y se multiplican entre sí. En el plano $z=1$ la traslación sigue sin ser lineal, pero es la restricción de una transformación lineal de $\mathbb{R}^3$, y eso basta.
+
+::: {.callout-note}
+## Esto es una extensión del curso
+El programa llega hasta matrices y transformaciones lineales en $\mathbb{R}^n$; las coordenadas homogéneas no están en el temario, pero se demuestran solo con multiplicación por bloques. Fuente: Poole, viñeta "Robótica" (p. 226–229).
+:::
+
+Un eslabón es *primero girar y luego avanzar sobre el eslabón ya girado*. Por el @thm-homogenea(a),
+
+$$
+A(\theta,l)=\mathrm{Rot}(\theta)\,\mathrm{Tr}(l)=H\bigl(R_\theta,\;l\,u(\theta)\bigr)=\begin{pmatrix}\cos\theta&-\sin\theta&l\cos\theta\\ \sin\theta&\cos\theta&l\sin\theta\\0&0&1\end{pmatrix}.
+$$ {#eq-eslabon}
+
+```{python}
+#| label: homogeneas
+def H(Q, v):
+    M = np.eye(3); M[:2, :2] = Q; M[:2, 2] = v
+    return M
+def Rot(t): return H(R(t), np.zeros(2))
+def Tr(l):  return H(np.eye(2), np.array([l, 0.0]))
+
+rng = np.random.default_rng(3)
+Q1, Q2 = rng.normal(size=(2, 2)), rng.normal(size=(2, 2))
+v1, v2 = rng.normal(size=2), rng.normal(size=2)
+th, l = 0.9, 1.7
+print("(a) composición:  ", f"{np.linalg.norm(H(Q1, v1) @ H(Q2, v2) - H(Q1 @ Q2, Q1 @ v2 + v1)):.1e}")
+print("(b) inversa:      ", f"{np.linalg.norm(np.linalg.inv(H(Q1, v1)) - H(np.linalg.inv(Q1), -np.linalg.inv(Q1) @ v1)):.1e}")
+print("Rot·Tr = H(R, l·u):", f"{np.linalg.norm(Rot(th) @ Tr(l) - H(R(th), l * u(th))):.1e}")
+print("‖Rot·Tr − Tr·Rot‖ =", f"{np.linalg.norm(Rot(th) @ Tr(l) - Tr(l) @ Rot(th)):.3f}   (el producto no conmuta)")
+```
+
+El orden importa: $\mathrm{Tr}(l)\,\mathrm{Rot}(\theta)=H(R_\theta,(l,0))$ avanza sobre el eje del *mundo*, no sobre el eslabón girado. Por eso la matriz de un eslabón es $\mathrm{Rot}\cdot\mathrm{Tr}$ y no al revés.
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Haz a mano la multiplicación por bloques de (a) y (b); es lo que más te pueden pedir en la sustentación.
+- Dibuja los dos órdenes, $\mathrm{Rot}\,\mathrm{Tr}$ y $\mathrm{Tr}\,\mathrm{Rot}$, partiendo del origen con $\theta=90^\circ$ y $l=1$, y explica por qué terminan en puntos distintos.
+- Lectura: Strang, ZoomNotes 1.6 (p. 10, multiplicación por bloques); Poole, viñeta "Robótica" (p. 226–229).
+:::
+:::
+
+# Cinemática directa: el brazo como producto de matrices
+
+::: {.pregunta}
+Dados los ángulos, ¿dónde queda la mano, sea cual sea el número de eslabones?
+:::
+
+::: {#thm-directa}
+## Cinemática directa de un brazo plano
+Sea un brazo de $n$ eslabones de longitudes $l_i$ y ángulos $\theta_i$, y sea $A_i=A(\theta_i,l_i)$ como en la @eq-eslabon. Entonces
+$$
+T_n(q)=A_1A_2\cdots A_n=H\!\Bigl(R_{\varphi_n},\;\sum_{i=1}^{n}l_i\,u(\varphi_i)\Bigr),\qquad \varphi_i=\theta_1+\cdots+\theta_i .
+$$
+En particular, la mano está en $p=\sum_i l_i\,u(\varphi_i)$ con orientación $\varphi_n$.
+:::
+
+::: {.proof}
+Por inducción. Para $n=1$ es la @eq-eslabon. Si vale para $n-1$, con $T_{n-1}=H(R_{\varphi_{n-1}},s)$ y $s=\sum_{i<n}l_iu(\varphi_i)$, el @thm-homogenea(a) da
+$$
+T_{n-1}A_n=H\bigl(R_{\varphi_{n-1}}R_{\theta_n},\;R_{\varphi_{n-1}}\,l_nu(\theta_n)+s\bigr)=H\bigl(R_{\varphi_n},\;l_nu(\varphi_n)+s\bigr),
+$$
+porque $R_{\varphi_{n-1}}R_{\theta_n}=R_{\varphi_n}$ (@thm-rot c) y $R_{\varphi_{n-1}}u(\theta_n)=u(\varphi_n)$ (@prp-gira).
+:::
+
+**Qué permite.** La pose de la mano de *cualquier* brazo plano de articulaciones giratorias es un producto con **un factor por articulación**. Para otro brazo no cambia el álgebra, solo la lista de longitudes. (Una articulación deslizante se modela con $\mathrm{Tr}(d_i)$ con $d_i$ variable.) Para $n=2$ el teorema recupera exactamente la @eq-mano2.
+
+::: {.callout-warning}
+## La función $f$ no es lineal
+$f(q)=p$ depende de $q$ por senos y cosenos, así que **no** es lineal en los ángulos. Lo lineal es cada matriz que actúa sobre vectores. Esta distinción es la que obliga a linearizar en la sección 8.
+:::
+
+```{python}
+#| label: directa
+def pose(q, L):
+    T = np.eye(3)
+    for t, l in zip(q, L):
+        T = T @ Rot(t) @ Tr(l)
+    return T
+
+# Verificación del teorema con un brazo de 5 eslabones al azar
+rng = np.random.default_rng(7)
+L5, q5 = rng.uniform(0.5, 2, 5), rng.uniform(-np.pi, np.pi, 5)
+T5 = pose(q5, L5)
+print("‖T − H(R_φn, Σ l_i u(φ_i))‖ =", f"{np.linalg.norm(T5 - H(R(q5.sum()), articulaciones(q5, L5)[-1])):.1e}")
+
+# Verificación simbólica para n = 2: la matriz recupera la ecuación de la sección 2
+t1, t2, l1, l2 = sp.symbols("theta_1 theta_2 l_1 l_2", real=True)
+Rs = lambda a: sp.Matrix([[sp.cos(a), -sp.sin(a), 0], [sp.sin(a), sp.cos(a), 0], [0, 0, 1]])
+Ts = lambda l: sp.Matrix([[1, 0, l], [0, 1, 0], [0, 0, 1]])
+T2 = sp.simplify(Rs(t1) * Ts(l1) * Rs(t2) * Ts(l2))
+display(Math(r"T_2=A_1A_2=" + sp.latex(T2)))
+formula = sp.Matrix([l1*sp.cos(t1) + l2*sp.cos(t1 + t2), l1*sp.sin(t1) + l2*sp.sin(t1 + t2)])
+print("diferencia con la fórmula de la sección 2:", sp.simplify(sp.expand_trig(T2[:2, 2] - formula)).T)
+```
+
+```{python}
+#| label: fig-poses
+#| fig-cap: "La misma función `pose` sirve para dos eslabones (tres configuraciones, izquierda) y para cuatro (derecha). Solo cambia la lista de longitudes."
+#| fig-align: center
+#| fig-width: 8
+#| fig-height: 3.6
+fig, (ax1, ax2) = plt.subplots(1, 2)
+for deg, al in (([20, 70], .3), ([55, 60], .6), ([95, 35], 1.0)):
+    dibujar(ax1, np.radians(deg), L2, alpha=al)
+dibujar(ax2, np.radians([30, 40, -50, 60]), [1.4, 1.1, 0.9, 0.7])
+for ax in (ax1, ax2): ax.set_xlim(-1.5, 3.8); ax.set_ylim(-1.5, 3.6)
+plt.tight_layout(); plt.show()
+```
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Copia la inducción completa a tu cuaderno con tus propias palabras. Es el teorema central del proyecto y el que más probablemente te pregunten.
+- Agrega una tabla con **tu brazo**: longitudes medidas, las matrices $A_i$ numéricas para un $q$ concreto y la posición calculada de la mano. Compárala con una medición real con regla.
+- Pregunta de sustentación: ¿por qué $f$ no es lineal aunque esté hecha con matrices? Porque las matrices dependen de $\theta$ por senos y cosenos.
+- Lectura: Poole, viñeta "Robótica" (p. 226–229); Strang, ZoomNotes 1.6 (p. 10), producto de matrices y ley asociativa.
+:::
+:::
+
+# Deshacer el movimiento: la inversa de un producto
+
+::: {.pregunta}
+Si el brazo ya se movió, ¿cómo regreso exactamente al punto de partida?
+:::
+
+::: {#def-invertible}
+## Matriz invertible
+Una matriz cuadrada $A$ es **invertible** si existe $A^{-1}$ con $AA^{-1}=A^{-1}A=I$.
+:::
+
+::: {#thm-invprod}
+## Inversa de un producto
+Si $B_1,\dots,B_n$ son invertibles, $(B_1B_2\cdots B_n)^{-1}=B_n^{-1}\cdots B_2^{-1}B_1^{-1}$: **se invierte el orden**.
+:::
+
+::: {.proof}
+$(B_1\cdots B_n)(B_n^{-1}\cdots B_1^{-1})$ se simplifica de adentro hacia afuera: $B_nB_n^{-1}=I$, luego $B_{n-1}B_{n-1}^{-1}=I$, y así hasta $I$.
+:::
+
+::: {#cor-invbrazo}
+## Inversa de la pose
+$A_i^{-1}=\mathrm{Tr}(-l_i)\,\mathrm{Rot}(-\theta_i)$ y $T_n(q)^{-1}=A_n^{-1}\cdots A_1^{-1}$. En general, $H(R,v)^{-1}=H(R^{\top},-R^{\top}v)$.
+:::
+
+::: {.proof}
+Por el @thm-homogenea(b) y el @thm-rot(d), $\mathrm{Rot}(\theta)^{-1}=\mathrm{Rot}(-\theta)$ y $\mathrm{Tr}(l)^{-1}=\mathrm{Tr}(-l)$. Como $A_i=\mathrm{Rot}\,\mathrm{Tr}$, el @thm-invprod da $A_i^{-1}=\mathrm{Tr}^{-1}\mathrm{Rot}^{-1}$, y el mismo teorema da $T_n^{-1}$.
+:::
+
+**Qué permite.** Imagina un objeto sujeto a la mano, descrito por puntos $P$ en coordenadas de la mano (en forma homogénea). En el mundo está en $W=T(q)P$. Si el brazo pasa de $q_0$ a $q_1$, el objeto sufre la transformación
+$$
+M=T(q_1)\,T(q_0)^{-1},\qquad W_1=M\,W_0,\qquad W_0=M^{-1}W_1,
+$$
+porque $T(q_1)P=T(q_1)T(q_0)^{-1}\,T(q_0)P$. Así la inversa de $M$ lleva el objeto exactamente a donde estaba.
+
+::: {.callout-warning}
+## Esto no es cinemática inversa
+Aquí se conocen $q_0$ y $q_1$ y se deshace un movimiento **conocido**. La cinemática inversa pide hallar $q$ a partir de un punto deseado $p$, y como $f$ no es lineal no se resuelve invirtiendo una matriz (sección 8).
+:::
+
+```{python}
+#| label: fig-deshacer
+#| fig-cap: "El objeto pegado a la mano parte de $W_0$ (cobalto), llega a $W_1$ (naranja) tras mover el brazo, y $M^{-1}$ lo devuelve a $W_0$ (puntos negros)."
+#| fig-align: center
+#| fig-width: 6.4
+#| fig-height: 4.4
+def Hinv(T):
+    """Inversa de una matriz homogénea con parte lineal ortogonal (corolario de la sección 7)."""
+    Q, v = T[:2, :2], T[:2, 2]
+    return H(Q.T, -Q.T @ v)
+
+# El producto de inversas, en el orden correcto y en el incorrecto
+q = np.radians([40, 55, -30])
+A = [Rot(t) @ Tr(l) for t, l in zip(q, L3)]
+Ainv = [Tr(-l) @ Rot(-t) for t, l in zip(q, L3)]
+T = A[0] @ A[1] @ A[2]
+print("A3⁻¹A2⁻¹A1⁻¹ (orden correcto):", f"{np.linalg.norm(Ainv[2] @ Ainv[1] @ Ainv[0] - np.linalg.inv(T)):.1e}")
+print("A1⁻¹A2⁻¹A3⁻¹ (orden incorrecto):", f"{np.linalg.norm(Ainv[0] @ Ainv[1] @ Ainv[2] - np.linalg.inv(T)):.3f}")
+
+# Objeto triangular pegado a la mano
+P = np.array([[0.2, 0.9, 0.2], [-0.3, 0.0, 0.3], [1, 1, 1]])
+q0, q1 = np.radians([40, 55, -30]), np.radians([75, 20, 10])
+W0, W1 = pose(q0, L3) @ P, pose(q1, L3) @ P
+M = pose(q1, L3) @ Hinv(pose(q0, L3))
+vuelta = Hinv(M) @ W1
+print("máx |M⁻¹W₁ − W₀| =", f"{np.abs(vuelta - W0).max():.1e}")
+
+fig, ax = plt.subplots()
+dibujar(ax, q0, L3, color=COBALTO, alpha=.35, lw=4); dibujar(ax, q1, L3, alpha=.9)
+ax.fill(*W0[:2], color=COBALTO, alpha=.35); ax.fill(*W1[:2], color=NARANJA, alpha=.45)
+ax.plot(*vuelta[:2], "o", color=TINTA, ms=4, zorder=6)
+ax.set_xlim(-0.8, 4.6); ax.set_ylim(-0.8, 3.8); plt.show()
+```
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Demuestra a mano la inversa de un producto de dos matrices y explícala con una imagen cotidiana (para deshacer ponerse medias y zapatos, primero se quitan los zapatos).
+- Calcula $A_1^{-1}A_2^{-1}$ para tu brazo de dos eslabones y comprueba que $T^{-1}T=I$.
+- Pregunta de sustentación: ¿el brazo vuelve a $q_0$ cuando la mano vuelve a su pose? No necesariamente; con más articulaciones que dimensiones hay varias configuraciones con la misma pose (sección 8.3).
+- Lectura: Strang, ZoomNotes 2.1, punto 6 (p. 14); Poole 3.3 (p. 163).
+:::
+:::
+
+# Cinemática inversa: ¿qué ángulos necesito?
+
+::: {.pregunta}
+Quiero que la mano llegue a un punto $p^{*}$: ¿qué ángulos hacen falta?
+:::
+
+## Solución analítica para dos eslabones
+
+::: {#prp-ik2}
+## Cinemática inversa de 2 eslabones
+Si $p^{*}$ es alcanzable, entonces
+$$
+\cos\theta_2=\frac{\lVert p^{*}\rVert^2-l_1^2-l_2^2}{2\,l_1l_2},\qquad \theta_1=\arg p^{*}-\arg w,\quad w=\bigl(l_1+l_2\cos\theta_2,\;l_2\sin\theta_2\bigr).
+$$
+Hay dos soluciones, $\theta_2=\pm\arccos(\cdot)$ (codo arriba y codo abajo), y una sola cuando $\cos\theta_2=\pm1$.
+:::
+
+::: {.proof}
+De la @eq-mano2 y la expansión $\lVert v+w\rVert^2=\lVert v\rVert^2+\lVert w\rVert^2+2v\cdot w$ se obtiene $\lVert p\rVert^2=l_1^2+l_2^2+2l_1l_2\,u(\theta_1)\cdot u(\theta_1+\theta_2)=l_1^2+l_2^2+2l_1l_2\cos\theta_2$, de donde sale $\cos\theta_2$. Además, por la @prp-gira, $p=R_{\theta_1}\bigl(l_1e_1+l_2u(\theta_2)\bigr)=R_{\theta_1}w$, así que $\theta_1$ es la diferencia entre los ángulos de $p$ y de $w$.
+:::
+
+La condición $\lvert\cos\theta_2\rvert\le1$ equivale al alcance del @cor-alcance. Las dos partes del proyecto concuerdan.
+
+```{python}
+#| label: fig-ik2
+#| fig-cap: "Las dos soluciones de cinemática inversa (codo arriba y codo abajo) llegan al mismo punto."
+#| fig-align: center
+#| fig-width: 5.6
+#| fig-height: 4
+def ik_2R(p, L, codo=+1):
+    l1, l2 = L
+    c2 = (p @ p - l1**2 - l2**2) / (2 * l1 * l2)
+    if abs(c2) > 1:
+        raise ValueError("punto fuera del alcance")
+    t2 = codo * np.arccos(c2)
+    w = np.array([l1 + l2 * np.cos(t2), l2 * np.sin(t2)])
+    return np.array([np.arctan2(p[1], p[0]) - np.arctan2(w[1], w[0]), t2])
+
+meta = np.array([1.8, 1.2])
+fig, ax = plt.subplots()
+for codo, col in ((+1, NARANJA), (-1, COBALTO)):
+    qs = ik_2R(meta, L2, codo)
+    err = np.linalg.norm(articulaciones(qs, L2)[-1] - meta)
+    print(f"codo {codo:+d}: θ = {np.degrees(qs).round(2)}°,  error = {err:.1e}")
+    dibujar(ax, qs, L2, color=col, alpha=.8)
+ax.plot(*meta, "x", color=TINTA, ms=9, mew=2); ax.set_xlim(-0.5, 3.4); ax.set_ylim(-1.6, 2.4); plt.show()
+```
+
+La solución analítica es cerrada, pero solo existe así de limpia para dos eslabones. Para $n$ eslabones hay que resolver numéricamente, y para eso se usa un truco: **aproximar $f$ por una transformación lineal**.
+
+## Linealizar: el Jacobiano
+
+::: {#def-jacobiano}
+## Jacobiano
+El **Jacobiano** de $f$ en $q$ es la matriz $J(q)\in\mathbb{R}^{2\times n}$ con $J_{ij}=\partial f_i/\partial\theta_j$. Cerca de $q$,
+$$
+f(q+\Delta q)\approx f(q)+J(q)\,\Delta q ,
+$$
+es decir, el cambio de la mano se aproxima por la transformación **lineal** $\Delta q\mapsto J\Delta q$.
+:::
+
+::: {.callout-note}
+## Esto es una extensión del curso
+El Jacobiano sale de cálculo multivariable. En los libros de álgebra aparece solo la notación de la matriz de derivadas parciales (Strang, ZoomNotes 10.6, p. 70). A partir de aquí lo que se usa es álgebra lineal pura: sistemas, determinante, rango, núcleo y pseudoinversa.
+:::
+
+::: {#prp-jac}
+## Columnas del Jacobiano
+Sean $P_{j-1}$ la posición de la articulación $j$ (con $P_0=0$) y $p$ la de la mano. Entonces la columna $j$ de $J$ es $\;R_{\pi/2}\,(p-P_{j-1})$: el vector de la articulación $j$ a la mano, girado $90^\circ$.
+:::
+
+::: {.proof}
+Con $p=\sum_il_iu(\varphi_i)$ y $\partial\varphi_i/\partial\theta_j=1$ si $j\le i$ (y $0$ si no), la regla de la cadena da $\partial p/\partial\theta_j=\sum_{i\ge j}l_i\,u'(\varphi_i)$. Como $u'(\alpha)=(-\sin\alpha,\cos\alpha)=R_{\pi/2}u(\alpha)$, queda $R_{\pi/2}\sum_{i\ge j}l_iu(\varphi_i)=R_{\pi/2}(p-P_{j-1})$.
+:::
+
+**Qué permite.** El problema no lineal "$f(q)=p^{*}$" se reemplaza, paso a paso, por el sistema **lineal** $J\,\Delta q=\Delta p$, que es exactamente lo que resuelve el álgebra lineal de los capítulos 3, 7 y 8.
+
+```{python}
+#| label: jacobiano
+def f(q, L): return articulaciones(q, L)[-1]
+
+def jacobiano(q, L):
+    P = articulaciones(q, L)
+    return np.column_stack([R(np.pi / 2) @ (P[-1] - P[j]) for j in range(len(q))])
+
+def jac_diferencias(q, L, h=1e-6):
+    cols = []
+    for j in range(len(q)):
+        e = np.zeros(len(q)); e[j] = h
+        cols.append((f(q + e, L) - f(q - e, L)) / (2 * h))
+    return np.column_stack(cols)
+
+qa = np.radians([35, 70])
+print("‖J (proposición) − J (diferencias finitas)‖ =", f"{np.linalg.norm(jacobiano(qa, L2) - jac_diferencias(qa, L2)):.1e}")
+
+# Derivación simbólica para n = 2, con el determinante
+f_s = sp.Matrix([l1*sp.cos(t1) + l2*sp.cos(t1 + t2), l1*sp.sin(t1) + l2*sp.sin(t1 + t2)])
+J_s = f_s.jacobian(sp.Matrix([t1, t2]))
+display(Math(r"J=" + sp.latex(sp.simplify(J_s))))
+display(Math(r"\det J=" + sp.latex(sp.simplify(sp.expand_trig(J_s.det())))))
+```
+
+## Rango, núcleo y singularidades
+
+::: {#thm-singular}
+## Singularidades de un brazo de 2 eslabones
+$\det J=l_1l_2\sin\theta_2$. Por tanto $J$ es invertible si y solo si $\sin\theta_2\neq0$, y entonces $J\Delta q=\Delta p$ tiene la solución única $\Delta q=J^{-1}\Delta p$. Si $\sin\theta_2=0$ (brazo estirado o plegado), las dos columnas de $J$ son paralelas, $\operatorname{rango}J=1$ y la imagen de $J$ es una recta: **la mano no puede moverse en la dirección radial**, cualquiera sea el movimiento de las articulaciones.
+:::
+
+::: {.proof}
+El determinante se calcula en el bloque anterior (y a mano: $-l_1l_2\sin\theta_1\cos\varphi_2+l_1l_2\cos\theta_1\sin\varphi_2=l_1l_2\sin\theta_2$). Si $\sin\theta_2=0$, $\varphi_2=\theta_1$ o $\theta_1+\pi$, y por la @prp-jac las dos columnas son múltiplos de $R_{\pi/2}u(\theta_1)$. La imagen es entonces la recta que genera, perpendicular a la dirección radial.
+:::
+
+```{python}
+#| label: fig-singular
+#| fig-cap: "Las columnas del Jacobiano (flechas cobalto) en la mano. Con el brazo doblado generan el plano; estirado (derecha) son paralelas y la mano pierde la dirección radial."
+#| fig-align: center
+#| fig-width: 8
+#| fig-height: 3.8
+fig, (ax1, ax2) = plt.subplots(1, 2)
+for ax, deg in ((ax1, [40, 80]), (ax2, [40, 0])):
+    qq = np.radians(deg); Pp = dibujar(ax, qq, L2); Jq = jacobiano(qq, L2)
+    for j in range(2):
+        ax.annotate("", xy=Pp[-1] + 0.35 * Jq[:, j], xytext=Pp[-1],
+                    arrowprops=dict(arrowstyle="-|>", color=COBALTO, lw=2, alpha=.5 + .5 * (1 - j)))
+    ax.set_title(rf"$\theta_2={deg[1]}^\circ$,  $\det J={round(np.linalg.det(Jq), 2) + 0.0:.2f}$", fontsize=10)
+    ax.set_xlim(-0.8, 4.4); ax.set_ylim(-0.8, 4.2)
+plt.tight_layout(); plt.show()
+print("rango en θ₂ = 0:", np.linalg.matrix_rank(jacobiano(np.radians([40, 0]), L2)))
+
+# El número de condición crece al acercarse a la singularidad
+for t in (1.0, 0.1, 0.01, 0.001):
+    print(f"θ₂ = {t:<6}  cond(J) = {np.linalg.cond(jacobiano(np.array([0.7, t]), L2)):9.1f}")
+```
+
+### Más articulaciones que dimensiones: el núcleo
+
+Con tres eslabones, $J\in\mathbb{R}^{2\times3}$. El **teorema del rango** dice que para una transformación lineal $\dim\ker J+\dim\operatorname{im}J=n$, así que con $\operatorname{rango}J=2$ queda $\dim\ker J=3-2=1$.
+
+::: {#prp-nucleo}
+## Núcleo de $J$ (por Gauss–Jordan)
+Si $J=[\,J_A\;\;j_b\,]$ con $J_A$ de $2\times2$ invertible y $j_b$ la última columna, entonces $\ker J$ está generado por $n=\binom{-J_A^{-1}j_b}{1}$.
+:::
+
+::: {.proof}
+$J\,n=-J_AJ_A^{-1}j_b+j_b=0$, y $n\neq0$. Como $\dim\ker J=1$, genera todo el núcleo. Es la "solución especial" de la eliminación de Gauss–Jordan.
+:::
+
+**Qué permite.** El núcleo son los movimientos de las articulaciones que **no mueven la mano** (a primer orden): el brazo puede cambiar de postura con la mano fija. Eso es la **redundancia**: infinitas configuraciones llegan al mismo punto.
+
+```{python}
+#| label: fig-nucleo
+#| fig-cap: "Brazo de tres eslabones moviéndose a lo largo del núcleo de $J$: la postura cambia, la mano permanece fija."
+#| fig-align: center
+#| fig-width: 6
+#| fig-height: 4.2
+def paso_pinv(q, L, e):
+    """Δq = Jᵀ(JJᵀ)⁻¹ e: la solución de J Δq = e de menor norma (sección siguiente)."""
+    J = jacobiano(q, L)
+    return J.T @ np.linalg.solve(J @ J.T, e)
+
+q = np.radians([40, 50, -30]); p0 = f(q, L3)
+J3 = jacobiano(q, L3)
+n = np.append(-np.linalg.solve(J3[:, :2], J3[:, 2]), 1.0)
+print("J·n =", np.round(J3 @ n, 12), "(el vector n está en el núcleo)")
+
+fig, ax = plt.subplots(); desvio = 0
+for k in range(61):
+    if k % 12 == 0:
+        dibujar(ax, q, L3, alpha=.25 + .75 * k / 60, lw=4)
+    J = jacobiano(q, L3)
+    n = np.append(-np.linalg.solve(J[:, :2], J[:, 2]), 1.0); n /= np.linalg.norm(n)
+    q = q + 0.02 * n
+    q = q + paso_pinv(q, L3, p0 - f(q, L3))        # corrección: la mano vuelve a p0
+    desvio = max(desvio, np.linalg.norm(f(q, L3) - p0))
+ax.plot(*p0, "x", color=TINTA, ms=9, mew=2); ax.set_xlim(-0.8, 4.4); ax.set_ylim(-1.8, 3.6); plt.show()
+print(f"desviación máxima de la mano: {desvio:.1e}")
+```
+
+## Iterar: la pseudoinversa y las trayectorias
+
+::: {#def-pseudoinversa}
+## Pseudoinversa por la derecha
+Si las filas de $J\in\mathbb{R}^{m\times n}$ son independientes (rango $m$), $J^{+}=J^{\top}(JJ^{\top})^{-1}$ cumple $JJ^{+}=I_m$. Si $J$ es cuadrada e invertible, $J^{+}=J^{-1}$.
+:::
+
+::: {#thm-minima}
+## Solución de norma mínima
+Para $e\in\mathbb{R}^m$, $\Delta q=J^{+}e$ resuelve $J\Delta q=e$, y entre todas las soluciones es la de menor norma.
+:::
+
+::: {.proof}
+$J(J^{+}e)=e$ por definición. Cualquier otra solución es $J^{+}e+z$ con $z\in\ker J$. Como $J^{+}e=J^{\top}\bigl((JJ^{\top})^{-1}e\bigr)$ está en el espacio fila y el espacio fila es ortogonal al núcleo, el teorema de Pitágoras da $\lVert J^{+}e+z\rVert^2=\lVert J^{+}e\rVert^2+\lVert z\rVert^2\ge\lVert J^{+}e\rVert^2$.
+:::
+
+**El algoritmo.** Para llegar a $p^{*}$: se calcula el error $e=p^{*}-f(q)$, se corrige $q\leftarrow q+J^{+}e$ y se repite hasta que $e$ sea pequeño. Es el método de Newton, y **un paso de álgebra lineal por iteración**. Sirve para cualquier $n$ con rango $2$, y entre las infinitas soluciones elige el movimiento articular más pequeño. Cerca de una singularidad $JJ^{\top}$ casi no es invertible y los pasos se disparan (el número de condición del bloque anterior).
+
+```{python}
+#| label: fig-newton
+#| fig-cap: "Error de la mano en cada iteración. Con la pseudoinversa el mismo código resuelve el brazo de 2 y el de 3 eslabones."
+#| fig-align: center
+#| fig-width: 5.6
+#| fig-height: 3.6
+def ik_newton(p_obj, q0, L, tol=1e-12, max_it=40):
+    q = np.array(q0, float); err = []
+    for _ in range(max_it):
+        e = p_obj - f(q, L); err.append(np.linalg.norm(e))
+        if err[-1] < tol: break
+        q = q + paso_pinv(q, L, e)
+    return q, err
+
+q_a, err_a = ik_newton(meta, [0.3, 0.3], L2)
+q_b, err_b = ik_newton(meta, [0.3, 0.3, 0.3], L3)
+fig, ax = plt.subplots()
+ax.semilogy(err_a, "o-", color=NARANJA, label="2 eslabones (J invertible)")
+ax.semilogy(err_b, "s-", color=COBALTO, label="3 eslabones (pseudoinversa)")
+ax.set_xlabel("iteración"); ax.set_ylabel("‖p* − f(q)‖"); ax.legend(frameon=False); plt.show()
+ang = lambda v: np.degrees((v + np.pi) % (2 * np.pi) - np.pi).round(2)   # ángulos en (−180°, 180°]
+print("2 eslabones:", ang(q_a), "°  |  3 eslabones:", ang(q_b), "°")
+```
+
+Con esto el brazo ya puede **seguir una trayectoria**: se divide el camino en pequeños tramos y en cada uno se resuelve la cinemática inversa partiendo de la solución anterior.
+
+```{python}
+#| label: fig-trayectoria
+#| fig-cap: "El brazo de 3 eslabones lleva la mano por una recta (negro). Cada postura sale de un paso de pseudoinversa."
+#| fig-align: center
+#| fig-width: 6
+#| fig-height: 4.2
+def trayectoria(pa, pb, q_ini, L, N=40):
+    qs = [ik_newton(pa, q_ini, L)[0]]
+    for k in range(1, N + 1):
+        qs.append(ik_newton(pa + (k / N) * (pb - pa), qs[-1], L)[0])
+    return np.array(qs)
+
+pa, pb = np.array([2.2, 0.4]), np.array([1.0, 2.0])
+qs = trayectoria(pa, pb, [0.3, 0.3, 0.3], L3)
+manos = np.array([f(qq, L3) for qq in qs])
+d = pb - pa; cruz = (manos - pa)[:, 0] * d[1] - (manos - pa)[:, 1] * d[0]
+print(f"desviación máxima respecto a la recta: {np.abs(cruz).max() / np.linalg.norm(d):.1e}")
+
+fig, ax = plt.subplots()
+for k in range(0, len(qs), 8):
+    dibujar(ax, qs[k], L3, alpha=.2 + .8 * k / (len(qs) - 1), lw=3.5)
+ax.plot(*manos.T, color=TINTA, lw=1.4, zorder=5); ax.set_xlim(-0.8, 4.4); ax.set_ylim(-0.8, 3.8); plt.show()
+```
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Haz a mano la cinemática inversa de dos eslabones con un punto sencillo, por ejemplo $l_1=l_2=1$ y $p^{*}=(1,1)$, y compárala con el bloque.
+- Calcula a mano $J$ y $\det J$ para dos eslabones, y comprueba el determinante con $\theta_2=90^\circ$.
+- Explica con un dibujo por qué en la singularidad se pierde la dirección radial (la figura de las flechas cobalto lo ilustra).
+- Pregunta de sustentación: ¿qué dice el teorema del rango para $n=3$? $\dim\ker J=1$; hay una familia de posturas para la misma posición de la mano.
+- Si te queda tiempo, agrega el amortiguamiento $J^{\top}(JJ^{\top}+\lambda^2I)^{-1}$, que evita los saltos cerca de una singularidad (Cohen, cap. 14, SVD y número de condición, p. 241–249).
+- Lectura: Strang, ZoomNotes 3.4–3.5 (p. 24–25, núcleo y los cuatro subespacios), 3.7 (p. 27, pseudoinversa), 4.1 (p. 30, espacio fila ortogonal al núcleo) y 5.1 (p. 35); Poole 3.5 (p. 191), 4.2 (p. 263, determinantes) y 7.4 (p. 590); Cohen, cap. 6 (p. 81–112).
+:::
+:::
+
+# Aplicación: el modelo de tu brazo
+
+::: {.pregunta}
+¿Cómo se juntan todas las piezas para un brazo concreto?
+:::
+
+Este bloque usa **solo** las funciones definidas arriba. Para aplicarlo a otro brazo basta cambiar la lista `L_real` (el número de eslabones puede ser cualquiera) y los ángulos iniciales.
+
+```{python}
+#| label: fig-aplicacion
+#| fig-cap: "Modelo completo: posición inicial, trayectoria de la mano y regreso con $M^{-1}$."
+#| fig-align: center
+#| fig-width: 6.4
+#| fig-height: 4.6
+# ---- Datos de tu brazo: reemplaza por tus medidas ----
+L_real = [0.20, 0.15, 0.10]                 # longitudes de los eslabones (m)
+q_ini  = np.radians([30, 40, -20])          # ángulos iniciales (rad)
+# -------------------------------------------------------
+alcance_max = sum(L_real)
+pa = 0.6 * alcance_max * u(0.3); pb = 0.6 * alcance_max * u(1.4)
+
+T0 = pose(q_ini, L_real)
+print(f"mano inicial = {np.round(T0[:2, 2], 4)} m,  orientación = {np.degrees(q_ini.sum()):.1f}°")
+print(f"alcance máximo = {alcance_max:.3f} m")
+
+qs = trayectoria(pa, pb, q_ini, L_real)
+T1 = pose(qs[-1], L_real)
+M = T1 @ Hinv(T0)
+P = np.array([[0.02, 0.09, 0.02], [-0.03, 0.0, 0.03], [1, 1, 1]])      # objeto sujeto a la mano
+print("regreso con M⁻¹: error máx =", f"{np.abs(Hinv(M) @ (T1 @ P) - T0 @ P).max():.1e}")
+
+fig, ax = plt.subplots()
+for k in range(0, len(qs), 8):
+    dibujar(ax, qs[k], L_real, alpha=.2 + .8 * k / (len(qs) - 1), lw=3.5)
+ax.plot(*np.array([f(qq, L_real) for qq in qs]).T, color=TINTA, lw=1.4, zorder=5)
+ax.fill(*(T0 @ P)[:2], color=COBALTO, alpha=.4); ax.fill(*(T1 @ P)[:2], color=NARANJA, alpha=.5)
+ax.set_xlim(-0.12, 0.5); ax.set_ylim(-0.1, 0.5); plt.show()
+```
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Para completar.**
+
+- Sustituye `L_real` y `q_ini` por las medidas y ángulos de tu brazo físico. Si el brazo es de dos eslabones, usa también `ik_2R` y compara.
+- Compara con la realidad: pon los servos en un $q$ conocido, mide con regla dónde queda la mano y contrasta con `pose(q, L_real)`.
+- Anota las diferencias (holguras, ángulo cero mal calibrado) y discútelas como límites del modelo.
+:::
+:::
+
+# Síntesis y límites
+
+Cada concepto del curso resolvió una necesidad concreta del brazo:
+
+| Necesidad del brazo | Concepto | Resultado clave |
+|---|---|---|
+| Describir posiciones y alcance | Vectores, norma | @cor-alcance |
+| Girar sin deformar | Transformación lineal, matriz ortogonal | @thm-rot |
+| Ver desde cada eslabón | Cambio de base | @cor-marco |
+| Girar y desplazar a la vez | Matriz homogénea | @thm-homogenea |
+| Pose de $n$ eslabones | Producto de matrices | @thm-directa |
+| Deshacer un movimiento | Inversa de un producto | @thm-invprod |
+| Detectar singularidades | Determinante, rango | @thm-singular |
+| Redundancia | Núcleo, teorema del rango | @prp-nucleo |
+| Llegar a un punto | Sistema lineal, pseudoinversa | @thm-minima |
+
+**Límites del modelo.** Es un brazo plano, con articulaciones sin límites de giro, sin masa y sin dinámica. Para pasar a tres dimensiones las ideas son las mismas: las rotaciones son matrices ortogonales $3\times3$, las matrices homogéneas son $4\times4$ y la convención de Denavit–Hartenberg ordena los factores $A_i$. El Jacobiano es $6\times n$.
+
+# Bibliografía {.unnumbered}
+
+- Poole, D. *Álgebra lineal: una introducción moderna*, 4.ª ed. Cengage. Viñeta "Robótica" (p. 226–229); secciones 3.3, 3.5, 3.6, 4.2, 5.1, 6.3, 6.6, 7.4.
+- Strang, G. *ZoomNotes for Linear Algebra*. Wellesley-Cambridge Press, 2021. Secciones 1.2, 1.6, 2.1, 3.4, 3.5, 3.7, 4.1, 4.4, 5.1, 7.7, 8.1, 8.3, 10.6. Del mismo autor, *Introduction to Linear Algebra* (texto del curso).
+- Cohen, M. X. *Practical Linear Algebra for Data Science*. O'Reilly, 2022. Capítulos 6, 7, 8 y 14.
+- Hefferon, J. *Linear Algebra*, 4.ª ed. Capítulo 3 (transformaciones lineales).
+
+::: {.content-visible when-meta="guia"}
+::: {.guia}
+**Registro de uso de IA (exigido por el programa).** Si usaste IA en este proyecto, completa esta tabla. Un trabajo con IA sin registro cuenta como falta de honestidad académica, y los errores de la IA cuentan como errores propios.
+
+| Qué se le preguntó (prompt) | Qué respondió | Qué corregí o verifiqué yo |
+|---|---|---|
+|  |  |  |
+|  |  |  |
+:::
+:::

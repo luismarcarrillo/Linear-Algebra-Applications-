@@ -1,152 +1,73 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap");
-
+/* ===== Plano de taller: papel blanco, tinta azul-negra, cobalto para la estructura,
+   naranja solo en las figuras (el color del brazo). Sin fuentes externas. ===== */
 :root{
-  --paper: #000000;
-  --paper-raised: #0D1116;
-  --ink: #F2F5F7;
-  --ink-soft: #A3AEB8;
-  --rule: #2A3540;
-  --rule-soft: #000000;
-  --brass: #5cc9ff;
-  --brass-dim: #5dfcef;
-  --slate: #A9C8E8;
-  --slate-dim: #6F8FA8;
-  --tag-verde: #A8DCC0;
-  --tag-verde-bg: #14251D;
-  --tag-azul-bg: #13222F;
-  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", "SFMono-Regular", monospace;
+  --tinta:#14202B; --tinta-suave:#4A5866; --regla:#D9DEE3; --regla-suave:#EDF0F3;
+  --cobalto:#1F4FD8; --cobalto-fondo:#F0F4FE; --naranja:#E8590C; --aviso:#B7791F; --aviso-fondo:#FFF9E8;
+  --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,"Iowan Old Style",Georgia,serif;
+  --sans:"Avenir Next","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
 }
+html body{ background:#fff; color:var(--tinta); font-family:var(--serif); font-size:18px; line-height:1.7; }
+#quarto-content{ color:var(--tinta); }
+main.content{ max-width:46rem; }
+p{ margin-bottom:1.05em; }
+a{ color:var(--cobalto); text-underline-offset:3px; }
 
-/* ---------- Fondo y texto ---------- */
-html body{
-  background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--rule-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: -1px -1px;
-  color: var(--ink);
-  font-family: var(--sans);
-  line-height: 1.65;
-}
-#quarto-content, #quarto-document-content{ color: var(--ink); }
+/* Título: sans pesado y apretado, subtítulo en serif cursiva */
+header#title-block-header{ margin-bottom:2.2rem; padding-bottom:1.4rem; border-bottom:3px solid var(--tinta); }
+header#title-block-header h1.title{ font-family:var(--sans); font-weight:800; letter-spacing:-.025em; line-height:1.08; font-size:2.5rem; }
+header#title-block-header .subtitle{ font-family:var(--serif); font-style:italic; font-size:1.25rem; color:var(--tinta-suave); margin-top:.6rem; }
+.quarto-title-meta{ font-family:var(--sans); font-size:.9rem; color:var(--tinta-suave); }
+.quarto-title-meta-heading{ text-transform:none !important; letter-spacing:0; font-weight:600; }
 
-a{ color: var(--slate); text-underline-offset: 2px; }
-a:hover{ color: var(--brass); }
+/* Encabezados: la numeración es información (las secciones son una secuencia) */
+h1,h2,h3,h4{ font-family:var(--sans); color:var(--tinta); letter-spacing:-.012em; }
+h2{ font-size:1.65rem; font-weight:750; margin-top:3.2rem; padding-top:.9rem; border-top:1px solid var(--regla); }
+h3{ font-size:1.2rem; font-weight:700; margin-top:2rem; }
+h2 .header-section-number, h3 .header-section-number{ color:var(--cobalto); margin-right:.5em; }
 
-/* ---------- Título ---------- */
-header#title-block-header h1.title,
-.quarto-title h1.title{
-  font-family: var(--serif);
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.quarto-title .subtitle, .quarto-title-meta, .description{
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.quarto-title-meta-heading{ color: var(--slate-dim); }
+/* La pregunta que abre cada sección */
+.pregunta{ font-size:1.32rem; line-height:1.4; font-style:italic; margin:.4rem 0 1.5rem; padding-left:1.1rem; border-left:4px solid var(--naranja); }
+.pregunta p{ margin:0; }
 
-/* ---------- Encabezados con corchetes ---------- */
-h1, h2, h3, h4{ font-family: var(--serif); color: var(--ink); }
-h2{
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 6px;
-  margin-top: 2.4rem;
-}
-h2::before{
-  content: "[ ";
-  font-family: var(--mono);
-  color: var(--brass);
-}
-h2::after{
-  content: " ]";
-  font-family: var(--mono);
-  color: var(--brass);
-}
-h3{ color: var(--slate); }
+/* Definiciones, teoremas y demostraciones */
+div.definition, div.theorem, div.proposition, div.corollary, div.lemma{
+  margin:1.6rem 0; padding:.9rem 1.2rem 0.5rem; border-left:4px solid var(--cobalto); background:var(--cobalto-fondo); }
+div.definition{ border-left-color:var(--tinta); background:#F4F6F8; }
+div.definition .definition-title, div.theorem .theorem-title, div.proposition .proposition-title, div.corollary .corollary-title{ font-family:var(--sans); font-weight:700; }
+div.proof{ margin:.4rem 0 1.8rem 1.2rem; padding-left:1.1rem; border-left:1px solid var(--regla); color:#26323E; font-size:.96em; }
+div.proof > p:first-child > .proof-title, .proof-title{ font-family:var(--sans); font-style:italic; font-weight:600; }
+div.remark{ margin:1.4rem 0; padding:.2rem 0 .2rem 1.1rem; border-left:2px dotted var(--tinta-suave); }
 
-/* ---------- Tabla de contenido ---------- */
-#TOC, nav#TOC, .sidebar nav[role=doc-toc]{ font-family: var(--mono); font-size: 0.78rem; }
-#TOC a, nav[role=doc-toc] a{ color: var(--ink-soft); }
-#TOC a:hover, nav[role=doc-toc] a:hover,
-#TOC a.active, nav[role=doc-toc] a.active{ color: var(--brass); }
-nav[role=doc-toc] ul > li > a.active{ border-left-color: var(--brass); }
-#toc-title{ color: var(--slate-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+/* Avisos: esquinas rectas, regla fina */
+div.callout{ border-radius:0 !important; border:1px solid var(--regla) !important; border-left-width:4px !important; box-shadow:none; }
+div.callout .callout-title-container{ font-family:var(--sans); font-weight:700; }
+div.callout-note{ border-left-color:var(--cobalto) !important; }
+div.callout-warning{ border-left-color:var(--aviso) !important; }
 
-/* ---------- Código ---------- */
-pre, div.sourceCode{
-  background-color: var(--paper-raised) !important;
-  border: 1px solid var(--rule);
-  border-radius: 0;
-}
-code{ font-family: var(--mono); color: var(--brass-dim); background: transparent; }
-pre code{ color: inherit; }
-.code-fold summary, details > summary{ color: var(--slate-dim); font-family: var(--mono); }
+/* Guía "para completar" (se oculta con guia: false en el encabezado YAML) */
+div.guia{ margin:1.8rem 0; padding:.9rem 1.2rem; border:1.5px dashed var(--aviso); background:var(--aviso-fondo); font-family:var(--sans); font-size:.9rem; line-height:1.55; }
+div.guia p{ margin-bottom:.5em; }
+div.guia ul{ margin:.3rem 0 0; padding-left:1.2rem; }
+div.guia > p:first-child > strong:first-child{ color:var(--aviso); }
 
-/* ---------- Teoremas, definiciones, demostraciones ---------- */
-.theorem, .lemma, .corollary, .proposition, .definition, .example, .remark, .proof{
-  background: var(--paper-raised);
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--brass);
-  padding: 14px 20px;
-  margin: 1.4rem 0;
-}
-.definition{ border-left-color: var(--brass-dim); }
-.proof{ border-left-color: var(--slate-dim); background: transparent; }
-.theorem > p:first-child > span.theorem-title,
-.definition > p:first-child > span.theorem-title,
-.proof > p:first-child > span.proof-title{
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--brass);
-}
+/* Código y salidas */
+details.code-fold > summary{ font-family:var(--sans); font-size:.8rem; color:var(--tinta-suave); }
+div.sourceCode{ background:#F6F8FA; border:1px solid var(--regla-suave); border-radius:0; }
+pre, code{ font-family:var(--mono); font-size:.8rem; }
+.cell-output-stdout pre{ background:transparent; border:0; border-left:3px solid var(--regla); border-radius:0; color:var(--tinta-suave); }
+figure{ margin:1.6rem 0; }
+figcaption, .figure-caption{ font-family:var(--sans); font-size:.82rem; color:var(--tinta-suave); text-align:left; }
 
-/* ---------- Callouts ---------- */
-.callout{
-  background: var(--paper-raised) !important;
-  border: 1px solid var(--rule) !important;
-  border-left: 3px solid var(--brass) !important;
-  border-radius: 0 !important;
-}
-.callout.callout-style-default .callout-header,
-.callout-header{ background: var(--tag-azul-bg) !important; }
-.callout-title-container{ font-family: var(--mono); font-size: 0.8rem; color: var(--ink); }
-.callout-tip{ border-left-color: var(--brass-dim) !important; }
-.callout-tip .callout-header{ background: var(--tag-verde-bg) !important; }
-.callout-important, .callout-warning, .callout-caution{ border-left-color: var(--slate) !important; }
-.callout-body-container{ color: var(--ink); }
+/* Tablas */
+table{ font-family:var(--sans); font-size:.88rem; }
+thead th{ border-bottom:2px solid var(--tinta) !important; }
+td,th{ vertical-align:top; }
 
-/* ---------- Figuras y tablas ---------- */
-figure img, .cell-output-display img{
-  border: 1px solid var(--rule);
-  background: var(--paper);
-}
-figcaption, .figure-caption, .table-caption, caption{
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--ink-soft);
-}
-table{ color: var(--ink); }
-.table > :not(caption) > * > *{ background-color: transparent; color: var(--ink); border-color: var(--rule); }
-thead th{ font-family: var(--mono); font-size: 0.78rem; color: var(--brass) !important; border-bottom: 1px solid var(--brass) !important; }
+/* Índice lateral */
+#TOC, nav#TOC{ font-family:var(--sans); font-size:.85rem; }
+#TOC .nav-link.active, #TOC a.active{ color:var(--cobalto) !important; border-left-color:var(--cobalto) !important; font-weight:600; }
+.sidebar nav[role=doc-toc] h2{ border:0; font-size:.95rem; }
 
-/* ---------- Salidas, citas, notas al pie ---------- */
-.cell-output pre{ border-left: 3px solid var(--slate-dim); }
-blockquote{ border-left: 3px solid var(--slate-dim); color: var(--ink-soft); }
-.footnotes, #footnotes{ color: var(--ink-soft); border-top: 1px solid var(--rule); }
-
-/* ---------- Enlace de regreso ---------- */
-.volver{
-  font-family: var(--mono);
-  font-size: 0.82rem;
-  text-decoration: none;
-}
+@media (max-width:768px){ html body{ font-size:17px; } header#title-block-header h1.title{ font-size:2rem; } }
+@media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } }
